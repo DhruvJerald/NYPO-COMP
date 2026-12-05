@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F0F10" />
+  <title>BoardTrack</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js?v=3"></script>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <svg style="display:none" aria-hidden="true">
+    <!-- Shared 16x16 monochrome icon set: stroke=currentColor only -->
+    <symbol id="i-calendar" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="1.5" y="2.5" width="13" height="12" rx="2"/>
+      <path d="M1.5 6h13M5 1v3M11 1v3"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="8" cy="8" r="6.5"/>
+      <path d="M8 4.5V8l2.5 1.5"/>
+    </symbol>
+    <symbol id="i-book" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 3.5A1.5 1.5 0 0 1 3.5 2H13v12H3.5A1.5 1.5 0 0 0 2 13.5z"/>
+      <path d="M2 13.5A1.5 1.5 0 0 1 3.5 12H13"/>
+    </symbol>
+    <symbol id="i-list" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5.5 4h9M5.5 8h9M5.5 12h9"/>
+      <circle cx="2.5" cy="4" r="0.75" fill="currentColor" stroke="none"/>
+      <circle cx="2.5" cy="8" r="0.75" fill="currentColor" stroke="none"/>
+      <circle cx="2.5" cy="12" r="0.75" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 3v10M3 8h10"/>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="8" cy="8" r="3"/>
+      <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 8.5l3.5 3.5L13 5"/>
+    </symbol>
+    <symbol id="i-edit" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M11.5 1.5l3 3L5 14l-3.5.5L2 11z"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.5 4h11M6.5 1.5h3M4 4l.7 10h6.6L12 4M6.5 7v4M9.5 7v4"/>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 4l8 8M12 4l-8 8"/>
+    </symbol>
+    <symbol id="i-grip" viewBox="0 0 16 16" fill="currentColor" stroke="none">
+      <circle cx="3" cy="5" r="1"/><circle cx="8" cy="5" r="1"/><circle cx="13" cy="5" r="1"/>
+      <circle cx="3" cy="11" r="1"/><circle cx="8" cy="11" r="1"/><circle cx="13" cy="11" r="1"/>
+    </symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="icon icon-accent" width="16" height="16" aria-hidden="true"><use href="#i-calendar"/></svg>
+        <span>BoardTrack</span>
+      </div>
+      <span class="session-chip" id="session-chip" hidden></span>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="Main navigation">
+    <button class="tab" data-tab="today">
+      <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-sun"/></svg>
+      <span>Today</span>
+    </button>
+    <button class="tab" data-tab="exams">
+      <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-calendar"/></svg>
+      <span>Exams</span>
+    </button>
+    <button class="tab" data-tab="subjects">
+      <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-book"/></svg>
+      <span>Subjects</span>
+    </button>
+    <button class="tab" data-tab="timeline">
+      <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-list"/></svg>
+      <span>Timeline</span>
+    </button>
+  </nav>
+
+  <main class="content">
+    <section class="panel" id="panel-today" role="tabpanel">
+      <div class="panel-head">
+        <h1>Today</h1>
+        <p class="panel-sub" id="today-sub">Loading your day.</p>
+      </div>
+      <div class="empty-state is-hidden" id="today-empty">
+        <p>Nothing here yet. Load the CBSE Class 10 preset to get exam countdowns, subjects and a study plan in one click.</p>
+        <button class="btn btn-primary" id="today-load-preset">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>
+          Load CBSE Class 10 preset
+        </button>
+      </div>
+      <div id="today-body">
+        <div class="card hero-card is-hidden" id="today-hero">
+          <p class="section-label">Next exam</p>
+          <div class="hero-subject" id="hero-subject"></div>
+          <div class="countdown-hero" id="hero-countdown" data-hero-target=""></div>
+          <p class="panel-sub" id="hero-date"></p>
+        </div>
+        <div class="empty-state is-hidden" id="today-no-exam">
+          <p>No upcoming board exam on your calendar. Load the preset or add your own exam dates to start the countdown.</p>
+          <button class="btn" id="today-noexam-preset">
+            <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>
+            Load CBSE Class 10 preset
+          </button>
+        </div>
+        <p class="section-label">This week</p>
+        <div class="week-row" id="week-row"></div>
+        <p class="section-label">Study today</p>
+        <div id="study-list"></div>
+        <p class="panel-sub is-hidden" id="study-all-done">Every chapter on your plan is done for now. Add more chapters or rest well.</p>
+        <p class="section-label">Readiness</p>
+        <div class="ring-row" id="ring-row"></div>
+        <p class="section-label">Focus timer</p>
+        <div class="card pomo-card" id="pomo-card">
+          <p class="section-label" id="pomo-subject">Pomodoro</p>
+          <div class="pomo-ring-wrap">
+            <svg class="pomo-ring" width="160" height="160" viewBox="0 0 160 160" aria-hidden="true">
+              <circle cx="80" cy="80" r="72" fill="none" stroke="var(--border)" stroke-width="6"></circle>
+              <circle id="pomo-arc" cx="80" cy="80" r="72" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="452.39" stroke-dashoffset="0" transform="rotate(-90 80 80)"></circle>
+            </svg>
+            <div class="pomo-time" id="pomo-time">25:00</div>
+            <span class="type-tag pomo-mode" id="pomo-mode">Focus 25 min</span>
+          </div>
+          <div class="pomo-actions">
+            <button class="btn btn-primary" id="pomo-start" type="button">
+              <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-clock"/></svg>
+              <span id="pomo-start-label">Start focus</span>
+            </button>
+            <button class="btn btn-ghost" id="pomo-pause" type="button">
+              <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-clock"/></svg>
+              <span>Pause</span>
+            </button>
+            <button class="btn btn-ghost" id="pomo-reset" type="button">
+              <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg>
+              <span>Reset</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-exams" role="tabpanel">
+      <div class="panel-head">
+        <h1>Exams</h1>
+        <p class="panel-sub">Countdowns for every board exam and important date.</p>
+      </div>
+      <div class="empty-state is-hidden" id="exams-empty">
+        <p>Add an exam date and BoardTrack starts the countdown. You can also track practicals, admit cards, pre-boards and results here.</p>
+        <button class="btn btn-primary" id="exams-add-first">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>
+          Add exam
+        </button>
+      </div>
+      <div class="panel-actions" id="exams-actions">
+        <button class="btn btn-primary" id="exams-add">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>
+          Add exam
+        </button>
+        <button class="btn" id="exams-preset-10">CBSE Class 10 preset</button>
+        <button class="btn" id="exams-preset-12">CBSE Class 12 preset</button>
+      </div>
+      <div class="card-grid" id="exams-grid"></div>
+    </section>
+
+    <section class="panel" id="panel-subjects" role="tabpanel">
+      <div class="panel-head">
+        <h1>Subjects</h1>
+        <p class="panel-sub">Chapter-level progress for every subject.</p>
+      </div>
+      <div class="empty-state is-hidden" id="subjects-empty">
+        <p>Create a subject, then add its chapters with target dates. Progress is computed for you as you mark chapters done.</p>
+        <button class="btn" id="subjects-add-first">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>
+          Create subject
+        </button>
+      </div>
+      <div class="panel-actions is-hidden" id="subjects-actions">
+        <button class="btn btn-primary" id="subjects-add">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>
+          Create subject
+        </button>
+      </div>
+      <div id="subjects-list"></div>
+    </section>
+
+    <section class="panel" id="panel-timeline" role="tabpanel">
+      <div class="panel-head">
+        <h1>Timeline</h1>
+        <p class="panel-sub">Every date in one chronological list.</p>
+      </div>
+      <div class="empty-state" id="timeline-empty">
+        <p>Your timeline fills in as soon as you add an exam. Every date type, oldest to newest, in one place.</p>
+        <button class="btn btn-primary" id="timeline-goto-exams">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>
+          Add an exam
+        </button>
+      </div>
+      <div class="timeline" id="timeline-list"></div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop is-hidden" id="exam-modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="exam-modal-title">
+      <div class="modal-head">
+        <h2 id="exam-modal-title">Add exam</h2>
+        <button class="btn-ghost btn btn-icon" id="exam-modal-close" aria-label="Close">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <form id="exam-form" novalidate>
+        <label class="field">
+          <span class="field-label">Subject or title</span>
+          <input type="text" id="exam-input-subject" required maxlength="80" placeholder="e.g. Science" />
+        </label>
+        <label class="field">
+          <span class="field-label">Type</span>
+          <select id="exam-input-type">
+            <option value="exam">Board exam</option>
+            <option value="practical">Practical</option>
+            <option value="admit_card">Admit card</option>
+            <option value="pre_board">Pre-board</option>
+            <option value="result">Result</option>
+          </select>
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">Date</span>
+            <input type="date" id="exam-input-date" required />
+          </label>
+          <label class="field">
+            <span class="field-label">Time (optional)</span>
+            <input type="time" id="exam-input-time" />
+          </label>
+        </div>
+        <label class="field">
+          <span class="field-label">Notes (optional)</span>
+          <textarea id="exam-input-notes" rows="2" maxlength="300" placeholder="e.g. Syllabus: chapters 1 to 12"></textarea>
+        </label>
+        <p class="form-error is-hidden" id="exam-form-error" role="alert"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-danger-ghost" id="exam-delete">
+            <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-trash"/></svg>
+            <span id="exam-delete-label">Delete</span>
+          </button>
+          <span class="spacer"></span>
+          <button type="button" class="btn" id="exam-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="exam-save">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop is-hidden" id="subject-modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="subject-modal-title">
+      <div class="modal-head">
+        <h2 id="subject-modal-title">Create subject</h2>
+        <button class="btn-ghost btn btn-icon" id="subject-modal-close" aria-label="Close">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <form id="subject-form" novalidate>
+        <label class="field">
+          <span class="field-label">Subject name</span>
+          <input type="text" id="subject-input-name" required maxlength="60" placeholder="e.g. Science" />
+        </label>
+        <label class="field">
+          <span class="field-label">Linked board exam (optional)</span>
+          <select id="subject-input-exam"></select>
+        </label>
+        <p class="form-error is-hidden" id="subject-form-error" role="alert"></p>
+        <div class="modal-actions">
+          <span class="spacer"></span>
+          <button type="button" class="btn" id="subject-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="subject-save">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop is-hidden" id="chapter-modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="chapter-modal-title">
+      <div class="modal-head">
+        <h2 id="chapter-modal-title">Add chapter</h2>
+        <button class="btn-ghost btn btn-icon" id="chapter-modal-close" aria-label="Close">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <form id="chapter-form" novalidate>
+        <label class="field">
+          <span class="field-label">Chapter title</span>
+          <input type="text" id="chapter-input-title" required maxlength="80" placeholder="e.g. Chapter 4: Light" />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">Target date (optional)</span>
+            <input type="date" id="chapter-input-date" />
+          </label>
+        </div>
+        <p class="form-error is-hidden" id="chapter-form-error" role="alert"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-danger-ghost" id="chapter-delete">
+            <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-trash"/></svg>
+            <span id="chapter-delete-label">Delete</span>
+          </button>
+          <span class="spacer"></span>
+          <button type="button" class="btn" id="chapter-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="chapter-save">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
