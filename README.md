@@ -42,7 +42,7 @@ var SUPABASE_ANON_KEY = "your-anon-key";
 
 ---
 
-## Supabase setup (click-by-click)
+## Supabase setup 
 
 1. Go to supabase.com and create a free project.
 2. In the left sidebar open the SQL Editor.
